@@ -1,3 +1,7 @@
+## Unreleased
+
+* Feature: controller.setDefaultContextMenu(WinContextMenuMode) to show the WebView2 right-click menu, in full or only its editing items. (Windows-only)
+
 ## 3.0.3
 
 * Feature: set `profileName` to the WebView. WebViews with different profiles will not share cookies or other data. (Windows-only)

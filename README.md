@@ -308,6 +308,7 @@ The standalone Windows API also includes:
 * controller.openDevTools()
 * controller.dispose()
 * controller.setStatusBar(bool isEnable): show/hide [status bar](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2settings.isstatusbarenabled) (Windows-only)
+* controller.setDefaultContextMenu(WinContextMenuMode mode): the right-click menu. `none` (default) shows none, `editing` only cut / copy / paste and the like, `all` the full WebView2 menu (Windows-only)
 
 ## show / hide webview
 

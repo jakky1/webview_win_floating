@@ -366,6 +366,10 @@ void WebviewWinFloatingPlugin::HandleMethodCall(
   } else if (method_call.method_name().compare("openDevTools") == 0) {
     webview->openDevTools();
     result->Success();
+  } else if (method_call.method_name().compare("setDefaultContextMenuMode") == 0) {
+    auto mode = std::get<int>(arguments[flutter::EncodableValue("mode")]);
+    webview->setDefaultContextMenuMode(mode);
+    result->Success();
   } else {
     result->NotImplemented();
   }

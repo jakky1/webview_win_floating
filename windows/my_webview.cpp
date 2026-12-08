@@ -5,6 +5,7 @@
 #include <map>
 #include <utility> // std::pair
 #include <regex>
+#include <set>
 
 #include <windows.h>
 #include <WebView2.h>
@@ -86,6 +87,7 @@ public:
     void MyWebViewImpl::grantPermission(int deferralId, BOOL isGranted);
 
     void openDevTools() override;
+    void setDefaultContextMenuMode(int mode) override;
 
 private:
     MyWebViewCreateParams m_params;
@@ -113,6 +115,10 @@ private:
     wil::com_ptr<ICoreWebView2Controller> m_pController;
     wil::com_ptr<ICoreWebView2Settings> m_pSettings;
     RECT m_bounds = { 0,0,0,0 };
+
+    // 0 = none, 1 = editing, 2 = all. See WinContextMenuMode in Dart.
+    int m_contextMenuMode = 0;
+    void filterContextMenu(ICoreWebView2ContextMenuRequestedEventArgs* args);
 };
 wil::com_ptr<ICoreWebView2Environment> g_env;
 
@@ -413,6 +419,17 @@ MyWebViewImpl::MyWebViewImpl(HWND hWnd,
                             return S_OK;
                         })
                     .Get(), nullptr);
+
+                // Only the editing mode needs this; the other two only switch the
+                // default menu on or off.
+                if (auto webview11 = m_pWebview.try_query<ICoreWebView2_11>()) {
+                    webview11->add_ContextMenuRequested(
+                        Callback<ICoreWebView2ContextMenuRequestedEventHandler>(
+                            [=](ICoreWebView2* sender, ICoreWebView2ContextMenuRequestedEventArgs* args) -> HRESULT {
+                                if (m_contextMenuMode == 1) filterContextMenu(args);
+                                return S_OK;
+                            }).Get(), NULL);
+                }
 
                 hr = m_pWebview->add_PermissionRequested(
                     Callback<ICoreWebView2PermissionRequestedEventHandler>(
@@ -726,4 +743,61 @@ HRESULT MyWebViewImpl::resume()
 void MyWebViewImpl::openDevTools()
 {
     m_pWebview->OpenDevToolsWindow();
+}
+
+void MyWebViewImpl::setDefaultContextMenuMode(int mode)
+{
+    m_contextMenuMode = mode;
+    m_pSettings->put_AreDefaultContextMenusEnabled(mode != 0);
+}
+
+// Keeps the items for editing text and copying a selection, and drops the
+// browser ones (back, reload, save as, print, inspect, ...). Separators left
+// at the ends or next to each other are removed too. When nothing is left,
+// no menu is shown.
+void MyWebViewImpl::filterContextMenu(ICoreWebView2ContextMenuRequestedEventArgs* args)
+{
+    static const std::set<std::wstring> keep = {
+        L"undo", L"redo", L"cut", L"copy", L"paste", L"pasteAndMatchStyle",
+        L"selectAll", L"emoji", L"spellcheck",
+    };
+
+    wil::com_ptr<ICoreWebView2ContextMenuItemCollection> items;
+    if (FAILED(args->get_MenuItems(&items))) return;
+
+    UINT32 count = 0;
+    items->get_Count(&count);
+    bool lastWasSeparator = true; // drops a separator at the top
+    UINT32 i = 0;
+    while (i < count) {
+        wil::com_ptr<ICoreWebView2ContextMenuItem> item;
+        items->GetValueAtIndex(i, &item);
+        COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND kind;
+        item->get_Kind(&kind);
+
+        bool remove;
+        if (kind == COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR) {
+            remove = lastWasSeparator;
+        } else {
+            wil::unique_cotaskmem_string name;
+            item->get_Name(&name);
+            remove = keep.count(name.get()) == 0;
+        }
+
+        if (remove) {
+            items->RemoveValueAtIndex(i);
+            count--;
+        } else {
+            lastWasSeparator = kind == COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR;
+            i++;
+        }
+    }
+
+    // drops a separator at the bottom
+    if (count > 0 && lastWasSeparator) {
+        items->RemoveValueAtIndex(count - 1);
+        count--;
+    }
+
+    if (count == 0) args->put_Handled(TRUE);
 }

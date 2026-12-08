@@ -14,6 +14,21 @@ import 'package:webview_win_floating/webview_plugin.dart';
 import 'layout_notify_widget.dart';
 import 'webview_win_floating_platform_interface.dart';
 
+/// Which right-click menu WebView2 shows. (Windows-only)
+enum WinContextMenuMode {
+  /// No menu. The page can still show its own on `contextmenu`.
+  none,
+
+  /// Only the items for editing and copying text: undo, redo, cut, copy,
+  /// paste, select all, emoji and spelling suggestions. Where none of these
+  /// apply, no menu is shown.
+  editing,
+
+  /// The full default WebView2 menu, including back, reload, save as, print
+  /// and inspect.
+  all,
+}
+
 class WinNavigationDelegate {
   final NavigationRequestCallback? onNavigationRequest;
   final PageEventCallback? onPageStarted;
@@ -665,6 +680,16 @@ class WinWebViewController {
     await WebviewWinFloatingPlatform.instance.enableStatusBar(
       _webviewId,
       isEnable,
+    );
+  }
+
+  /// The right-click menu WebView2 shows. Defaults to
+  /// [WinContextMenuMode.none]. (Windows-only)
+  Future<void> setDefaultContextMenu(WinContextMenuMode mode) async {
+    await _initFuture;
+    await WebviewWinFloatingPlatform.instance.setDefaultContextMenuMode(
+      _webviewId,
+      mode.index,
     );
   }
 }
