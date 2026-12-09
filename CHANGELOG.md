@@ -1,4 +1,4 @@
-## Unreleased
+## 3.0.4
 
 * Feature: controller.setDefaultContextMenu(WinContextMenuMode) to show the WebView2 right-click menu, in full or only its editing items. (Windows-only)
 
