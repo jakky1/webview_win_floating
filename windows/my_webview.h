@@ -80,4 +80,5 @@ public:
 	virtual void grantPermission(int deferralId, BOOL isGranted) = 0;
 
 	virtual void openDevTools() = 0;
+	virtual void setDefaultContextMenuMode(int mode) = 0;
 };

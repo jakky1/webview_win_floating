@@ -182,4 +182,8 @@ abstract class WebviewWinFloatingPlatform extends PlatformInterface {
   Future<void> enableStatusBar(int webviewId, bool isEnable) {
     throw UnimplementedError();
   }
+
+  Future<void> setDefaultContextMenuMode(int webviewId, int mode) {
+    throw UnimplementedError();
+  }
 }

@@ -409,4 +409,12 @@ class MethodChannelWebviewWinFloating extends WebviewWinFloatingPlatform {
       "isEnable": isEnable,
     });
   }
+
+  @override
+  Future<void> setDefaultContextMenuMode(int webviewId, int mode) {
+    return methodChannel.invokeMethod<void>('setDefaultContextMenuMode', {
+      "webviewId": webviewId,
+      "mode": mode,
+    });
+  }
 }
